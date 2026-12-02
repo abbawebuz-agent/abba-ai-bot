@@ -52,7 +52,7 @@
     display: flex; flex-direction: column; position: relative;
     box-shadow: 0 0 0 1px rgba(20,22,35,.06), 0 30px 80px -30px rgba(20,22,35,.30);
   }
-  .device-root { display: flex; flex-direction: column; height: 100%; width: 100%; }
+  .device-root { display: flex; flex-direction: column; height: 100%; width: 100%; position: relative; }
   .scroll-area { -webkit-overflow-scrolling: touch; }
   .screen-pad { padding: 10px 20px 28px; }
 
@@ -687,6 +687,13 @@ window.HomeScreen = HomeScreen;
 // screen-rewards.jsx
 const { useState: useStateR, useEffect: useEffectR } = React;
 
+// Overlay'lar skroll konteyneridan tashqarida (device-root) render qilinadi —
+// aks holda pastga skroll qilinganda oyna ro'yxat tepasida ochilib, ko'rinmay qoladi.
+window.toOverlay = function (node) {
+  const host = document.querySelector('.device-root');
+  return host ? ReactDOM.createPortal(node, host) : node;
+};
+
 function rewardState(r, points) {
   if (r.stock <= 0) return "out";
   if (points >= r.cost) return "available";
@@ -783,7 +790,7 @@ function RewardSheet({ r, points, onClose, onRedeem }) {
     </div>
   );
 
-  return (
+  return toOverlay(
     <div onClick={close} style={{ position: "absolute", inset: 0, zIndex: 55, display: "flex", flexDirection: "column",
       justifyContent: "flex-end", background: "rgba(20,22,35,.42)", opacity: shown ? 1 : 0, transition: "opacity .24s ease" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: "var(--bg)", borderRadius: "26px 26px 0 0",
@@ -1004,7 +1011,7 @@ function ComposeSheet({ pending, onCancel, onUpload }) {
   const [shown, setShown] = useStatePr(false);
   useEffectPr(() => { const id = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(id); }, []);
   const close = (cb) => { setShown(false); setTimeout(cb, 240); };
-  return (
+  return toOverlay(
     <div onClick={() => close(onCancel)} style={{ position: "absolute", inset: 0, zIndex: 65, display: "flex",
       flexDirection: "column", justifyContent: "flex-end", background: "rgba(20,22,35,.42)",
       opacity: shown ? 1 : 0, transition: "opacity .24s ease" }}>
@@ -1041,7 +1048,7 @@ function PhotoViewer({ photo, onClose, onRemove, onCaption }) {
   const lang = useLang();
   const [editing, setEditing] = useStatePr(false);
   const [text, setText] = useStatePr(photo.caption || "");
-  return (
+  return toOverlay(
     <div style={{ position: "absolute", inset: 0, zIndex: 66, background: "rgba(8,12,28,.94)", display: "flex",
       flexDirection: "column", animation: "overlayIn .25s ease both" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -1090,7 +1097,7 @@ function PhotoViewer({ photo, onClose, onRemove, onCaption }) {
 
 function ConfirmDelete({ onCancel, onConfirm }) {
   const t = useT();
-  return (
+  return toOverlay(
     <div onClick={onCancel} style={{ position: "absolute", inset: 0, zIndex: 68, display: "flex", alignItems: "center",
       justifyContent: "center", padding: 32, background: "rgba(20,22,35,.5)", animation: "overlayIn .2s ease both" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: "var(--bg)", borderRadius: 22, padding: "24px 22px",
