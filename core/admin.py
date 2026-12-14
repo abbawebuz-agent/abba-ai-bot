@@ -169,10 +169,49 @@ class ProjectPhotoInline(admin.TabularInline):
     status_badge.short_description = 'Holat'
 
 
+class GiftRedemptionInline(admin.TabularInline):
+    """Инлайн: заявки пользователя на подарки (readonly, ссылка на заявку)."""
+    model = GiftRedemption
+    fk_name = 'user'
+    extra = 0
+    can_delete = False
+    max_num = 0
+    readonly_fields = ['open_link', 'gift_name', 'gift_cost', 'status_label', 'user_confirmed', 'requested_at', 'confirmed_at', 'admin_notes']
+    fields = readonly_fields
+    ordering = ['-requested_at']
+    verbose_name = 'Заявка на подарок'
+    verbose_name_plural = 'Заявки на подарки'
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('gift')
+
+    def open_link(self, obj):
+        from django.urls import reverse
+        url = reverse('admin:core_giftredemption_change', args=[obj.pk])
+        return format_html('<a href="{}" style="font-weight:700;">#{} ↗</a>', url, obj.pk)
+    open_link.short_description = 'Заявка'
+
+    def gift_name(self, obj):
+        g = obj.gift
+        return format_html('🎁 <b>{}</b>', g.name_ru or g.name_uz_latin) if g else '—'
+    gift_name.short_description = 'Подарок'
+
+    def gift_cost(self, obj):
+        return obj.gift.points_cost if obj.gift else '—'
+    gift_cost.short_description = 'Баллы'
+
+    def status_label(self, obj):
+        return obj.get_status_display()
+    status_label.short_description = 'Статус'
+
+
 @admin.register(TelegramUser)
 class TelegramUserAdmin(NoDeleteAdminMixin, SimpleHistoryAdmin):
     """Админка для пользователей Telegram."""
-    inlines = [ScannedQRCodeInline, PromoCodeAttemptInline, ProjectPhotoInline]
+    inlines = [ScannedQRCodeInline, PromoCodeAttemptInline, ProjectPhotoInline, GiftRedemptionInline]
     list_display = [
         'user_display', 'phone_number', 'region_display', 'district_display',
         'points_display', 'language_badge',
