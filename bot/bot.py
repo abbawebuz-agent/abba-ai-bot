@@ -28,6 +28,7 @@ from core.utils import generate_qr_code_image
 from core.regions import UZBEKISTAN_REGIONS
 from core.uz_districts_data import UZ_DISTRICTS_DATA
 from core.sms import eskiz_send_sms
+from core.promo_window import promo_entry_closed
 from .translations import get_text, get_text_lang, TRANSLATIONS
 from .location_picker import (
     build_region_keyboard,
@@ -1384,6 +1385,9 @@ async def try_attach_seller_to_store(message: Message, user, state: FSMContext):
 
 async def ask_promo_code(message: Message, user, state: FSMContext):
     """Спрашивает промокод."""
+    if promo_entry_closed():
+        await message.answer(get_text(user, 'PROMO_ENTRY_CLOSED'))
+        return
     await message.answer(get_text(user, 'SEND_PROMO_CODE'))
     await state.set_state(RegistrationStates.waiting_for_promo_code)
 
@@ -1437,6 +1441,12 @@ async def process_promo_code(message: Message, state: FSMContext):
         await handle_message(message, state)
         return
     
+    # Aksiya yakunlandi — promokod qabul qilinmaydi
+    if promo_entry_closed():
+        await message.answer(get_text(user, 'PROMO_ENTRY_CLOSED'))
+        await state.clear()
+        return
+
     # Проверяем, есть ли ожидающий QR-код из state (передан при /start)
     state_data = await state.get_data()
     pending_qr_code = state_data.get('pending_qr_code')
@@ -1824,6 +1834,9 @@ async def process_privacy_acceptance(callback: CallbackQuery, state: FSMContext)
 
 async def handle_qr_code_scan(message: Message, user, qr_code_str: str, state: FSMContext):
     """Обрабатывает сканирование QR-кода."""
+    if promo_entry_closed():
+        await message.answer(get_text(user, 'PROMO_ENTRY_CLOSED'))
+        return
     try:
         @sync_to_async
         def process_qr_scan():
@@ -2230,6 +2243,8 @@ async def handle_message(message: Message, state: FSMContext = None):
                 await ask_location(message, user, state)
             elif not user.region_id:
                 await ask_region(message, user, state)
+            elif promo_entry_closed():
+                await message.answer(get_text(user, 'PROMO_ENTRY_CLOSED'))
             else:
                 await message.answer(get_text(user, 'SEND_PROMO_CODE'))
                 if state:
@@ -2272,8 +2287,11 @@ async def handle_message(message: Message, state: FSMContext = None):
     elif message.text in all_language_texts:
         await show_language_selection(message)
     elif message.text in all_promo_code_texts:
-        await message.answer(get_text(user, 'SEND_PROMO_CODE'))
-        await state.set_state(RegistrationStates.waiting_for_promo_code)
+        if promo_entry_closed():
+            await message.answer(get_text(user, 'PROMO_ENTRY_CLOSED'))
+        else:
+            await message.answer(get_text(user, 'SEND_PROMO_CODE'))
+            await state.set_state(RegistrationStates.waiting_for_promo_code)
     else:
         # Command lar (/start, /seller_panel va h.k.) — QR sifatida ishlamasin
         if message.text and message.text.startswith('/'):

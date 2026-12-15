@@ -140,6 +140,7 @@ TRANSLATIONS = {
         'QR_ERROR': "❌ Promokodni qayta ishlashda xatolik yuz berdi. Keyinroq urinib ko'ring.",
         'PROMO_BLOCKED_5_MIN': "❌ Siz 3 marta noto'g'ri promokod kiritdingiz.\n\n⏰ Keyingi urinishlar 5 daqiqadan so'ng ochiladi.",
         'PROMO_BLOCKED_1_DAY': "❌ Siz bir necha marta noto'g'ri promokod kiritdingiz.\n\n⏰ Keyingi urinishlar 24 soatdan so'ng ochiladi.",
+        'PROMO_ENTRY_CLOSED': "⏸ Promokod qabul qilish yakunlandi.\n\nHozircha promokodlar kiritilmaydi. Yig'ilgan ballaringiz saqlanib qoladi.\n\nYangiliklar haqida shu bot orqali xabar beramiz.",
         'PROMO_BLOCKED_PERMANENT': "❌ Hisobingiz promokod kiritish uchun bloklandi.\n\nIltimos, administrator bilan bog'laning.",
         
         # Главное меню
@@ -563,6 +564,7 @@ TRANSLATIONS = {
         'QR_ERROR': "❌ Произошла ошибка при обработке Промокода. Попробуйте позже.",
         'PROMO_BLOCKED_5_MIN': "❌ Вы 3 раза подряд ввели неверный промокод.\n\n⏰ Следующие попытки будут доступны через 5 минут.",
         'PROMO_BLOCKED_1_DAY': "❌ Вы многократно вводили неверные промокоды.\n\n⏰ Следующие попытки будут доступны через 24 часа.",
+        'PROMO_ENTRY_CLOSED': "⏸ Приём промокодов завершён.\n\nСейчас промокоды не принимаются. Накопленные баллы сохраняются.\n\nО новостях сообщим в этом боте.",
         'PROMO_BLOCKED_PERMANENT': "❌ Ваш аккаунт заблокирован для ввода промокодов.\n\nПожалуйста, свяжитесь с администратором.",
         
         # Главное меню

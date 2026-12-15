@@ -170,14 +170,18 @@ class ProjectPhotoInline(admin.TabularInline):
 
 
 class GiftRedemptionInline(admin.TabularInline):
-    """Инлайн: заявки пользователя на подарки (readonly, ссылка на заявку)."""
+    """Инлайн: заявки пользователя на подарки — статус и заметку можно менять прямо здесь.
+
+    Сохранение идёт через GiftRedemptionAdmin.save_model (см. TelegramUserAdmin.save_formset):
+    пересчёт баллов + уведомление пользователю в Telegram, как на странице заявки.
+    """
     model = GiftRedemption
     fk_name = 'user'
     extra = 0
     can_delete = False
     max_num = 0
-    readonly_fields = ['open_link', 'gift_name', 'gift_cost', 'status_label', 'user_confirmed', 'requested_at', 'confirmed_at', 'admin_notes']
-    fields = readonly_fields
+    readonly_fields = ['open_link', 'gift_name', 'gift_cost', 'user_confirmed', 'requested_at', 'confirmed_at']
+    fields = ['open_link', 'gift_name', 'gift_cost', 'status', 'admin_notes', 'user_confirmed', 'requested_at', 'confirmed_at']
     ordering = ['-requested_at']
     verbose_name = 'Заявка на подарок'
     verbose_name_plural = 'Заявки на подарки'
@@ -203,15 +207,38 @@ class GiftRedemptionInline(admin.TabularInline):
         return obj.gift.points_cost if obj.gift else '—'
     gift_cost.short_description = 'Баллы'
 
-    def status_label(self, obj):
-        return obj.get_status_display()
-    status_label.short_description = 'Статус'
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == 'status' and not request.user.is_superuser:
+            choices = list(GiftRedemption.STATUS_CHOICES)
+            if request.user.has_perm('core.change_status_agent'):
+                kwargs['choices'] = [c for c in choices if c[0] in ['sent', 'completed']]
+            elif request.user.has_perm('core.change_status_call_center'):
+                kwargs['choices'] = [c for c in choices if c[0] in
+                                     ['pending', 'approved', 'sent', 'completed', 'rejected', 'cancelled_by_user']]
+        if db_field.name == 'admin_notes':
+            from django import forms as dj_forms
+            kwargs['widget'] = dj_forms.Textarea(attrs={'rows': 2, 'cols': 28})
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 
 @admin.register(TelegramUser)
 class TelegramUserAdmin(NoDeleteAdminMixin, SimpleHistoryAdmin):
     """Админка для пользователей Telegram."""
     inlines = [ScannedQRCodeInline, PromoCodeAttemptInline, ProjectPhotoInline, GiftRedemptionInline]
+
+    def save_formset(self, request, form, formset, change):
+        """Заявки на подарки сохраняем через GiftRedemptionAdmin.save_model —
+        чтобы сработали пересчёт баллов и уведомление пользователю."""
+        if formset.model is GiftRedemption:
+            gr_admin = self.admin_site._registry.get(GiftRedemption)
+            changed = []
+            for f in formset.forms:
+                if f.instance.pk and f.has_changed():
+                    gr_admin.save_model(request, f.instance, f, True)
+                    changed.append((f.instance, f.changed_data))
+            formset.new_objects, formset.changed_objects, formset.deleted_objects = [], changed, []
+            return
+        return super().save_formset(request, form, formset, change)
     list_display = [
         'user_display', 'phone_number', 'region_display', 'district_display',
         'points_display', 'language_badge',

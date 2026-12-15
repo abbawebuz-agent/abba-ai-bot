@@ -675,6 +675,13 @@ def register_qr_code(request):
     from django.db import transaction
     from bot.translations import get_text
     
+    from core.promo_window import promo_entry_closed
+    if promo_entry_closed():
+        return Response(
+            {'error': get_text(user, 'PROMO_ENTRY_CLOSED'), 'error_code': 'promo_closed'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
     try:
         # Сначала проверяем, не заблокирован ли пользователь по промокодам
         blocked, block_type, blocked_until = user.is_promo_code_blocked()
