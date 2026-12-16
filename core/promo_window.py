@@ -9,7 +9,7 @@ import os
 from datetime import datetime, timezone, timedelta
 
 _TASHKENT = timezone(timedelta(hours=5))
-_DEFAULT_DEADLINE = "2026-12-16T00:00:00+05:00"
+_DEFAULT_DEADLINE = "off"  # 12-16: aksiya davom etadi, qabul qayta ochildi
 
 
 def promo_entry_deadline():
@@ -19,7 +19,7 @@ def promo_entry_deadline():
     try:
         dt = datetime.fromisoformat(raw)
     except ValueError:
-        dt = datetime.fromisoformat(_DEFAULT_DEADLINE)
+        return None
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=_TASHKENT)
     return dt
